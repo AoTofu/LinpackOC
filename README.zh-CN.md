@@ -15,7 +15,7 @@
 
 <br>
 
-<a href="https://github.com/AoTofu/LinpackOC/releases/latest"><img src="docs/images/download-zh.png" alt="下载 Windows 版" width="380"></a>
+<a href="https://github.com/AoTofu/LinpackOC/releases/latest"><img src="docs/images/download-zh.png" alt="下载 Windows 版" width="414"></a>
 
 <sub>免费 &nbsp;·&nbsp; 无需账号 &nbsp;·&nbsp; 无需管理员权限 &nbsp;·&nbsp; 不向网络发送任何数据</sub>
 

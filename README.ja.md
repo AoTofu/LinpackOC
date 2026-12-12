@@ -15,7 +15,7 @@
 
 <br>
 
-<a href="https://github.com/AoTofu/LinpackOC/releases/latest"><img src="docs/images/download-ja.png" alt="Windows 版をダウンロード" width="380"></a>
+<a href="https://github.com/AoTofu/LinpackOC/releases/latest"><img src="docs/images/download-ja.png" alt="Windows 版をダウンロード" width="414"></a>
 
 <sub>無料 &nbsp;·&nbsp; アカウント不要 &nbsp;·&nbsp; 管理者権限不要 &nbsp;·&nbsp; インターネットへの送信なし</sub>
 
