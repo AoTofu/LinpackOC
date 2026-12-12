@@ -1,0 +1,25 @@
+#include <winver.h>
+#include "version.h"   /* written by build.ps1 into engine\obj */
+1 VERSIONINFO
+FILEVERSION VER
+PRODUCTVERSION VER
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Linpack OC benchmark engine"
+      VALUE "FileVersion", VERSTR
+      VALUE "InternalName", "linpack-engine"
+      VALUE "OriginalFilename", "linpack-engine.exe"
+      VALUE "ProductName", "Linpack OC"
+      VALUE "ProductVersion", VERSTR
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

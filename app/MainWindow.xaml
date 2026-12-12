@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="LinpackOC.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LinpackOC"
+        Title="Linpack OC">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TitleBar x:Name="AppTitleBar" Title="Linpack OC" Subtitle="安定性テスト">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/app.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+        <local:MainPage x:Name="Page" Grid.Row="1" />
+    </Grid>
+</Window>

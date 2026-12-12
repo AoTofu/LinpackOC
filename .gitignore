@@ -1,0 +1,11 @@
+bin/
+obj/
+build/
+dist/
+engine/obj/
+engine/*.exe
+engine/*.dll
+engine/*.obj
+THIRD-PARTY-NOTICES.txt
+*.user
+.vs/

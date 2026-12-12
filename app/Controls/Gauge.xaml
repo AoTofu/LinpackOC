@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="LinpackOC.Controls.Gauge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Width="260" Height="236" HorizontalAlignment="Center">
+        <Path x:Name="Track" Stroke="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.16"
+              StrokeThickness="16" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        <Path x:Name="Arc" StrokeThickness="16" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+            <Path.Stroke>
+                <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
+                    <GradientStop Offset="0" Color="{ThemeResource SystemAccentColorLight2}" />
+                    <GradientStop Offset="1" Color="{ThemeResource SystemAccentColor}" />
+                </LinearGradientBrush>
+            </Path.Stroke>
+        </Path>
+        <Path x:Name="BestTick" Stroke="{ThemeResource TextFillColorPrimaryBrush}" StrokeThickness="2" />
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,16,0,0">
+            <TextBlock x:Name="Number" Text="--" FontSize="60" FontWeight="SemiBold" LineHeight="64" HorizontalAlignment="Center"
+                       FontFamily="Segoe UI Variable Display" />
+            <TextBlock Text="GFLOPS" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" CharacterSpacing="80" />
+            <TextBlock x:Name="BestText" Style="{StaticResource Caption2}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+        </StackPanel>
+        <TextBlock x:Name="MinText" Text="0" Style="{StaticResource Caption2}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="44,0,0,0" />
+        <TextBlock x:Name="MaxText" Style="{StaticResource Caption2}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,36,0" />
+    </Grid>
+</UserControl>
