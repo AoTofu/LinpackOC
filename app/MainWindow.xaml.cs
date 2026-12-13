@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using LinpackOC.Services;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -35,12 +36,59 @@ public sealed partial class MainWindow : Window
             p.PreferredMinimumHeight = Math.Min((int)(480 * scale), area.Height);
         }
         AppWindow.Closing += OnClosing;
-        Closed += (_, _) => Page.Stop();
+        Closed += (_, _) => { Page.Stop(); Prime.Stop(); };
+
+        Page.RunningChanged += LockTabs;
+        Prime.RunningChanged += LockTabs;
+        RootGrid.Loaded += (_, _) =>
+        {
+            var args = Environment.GetCommandLineArgs();
+            ShowTab(args.Contains("--prime") || (AppState.Settings.Tab == 1 && !args.Contains("--run")));
+            RecoverCrash();
+        };
+    }
+
+    bool Running => Page.IsRunning || Prime.IsRunning;
+
+    void LockTabs() => TestBar.IsEnabled = !Running;
+
+    void ShowTab(bool prime)
+    {
+        (prime ? PrimeTab : LinpackTab).IsSelected = true;
+        TestBar_SelectionChanged(TestBar, null!);
+    }
+
+    void TestBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        bool prime = PrimeTab.IsSelected;
+        Page.Visibility = prime ? Visibility.Collapsed : Visibility.Visible;
+        Prime.Visibility = prime ? Visibility.Visible : Visibility.Collapsed;
+        if (AppState.Settings.Tab != (prime ? 1 : 0))
+        {
+            AppState.Settings.Tab = prime ? 1 : 0;
+            AppState.Settings.Save();
+        }
+    }
+
+    /// <summary>If the PC went down during a test, show it on the page of that test.</summary>
+    void RecoverCrash()
+    {
+        if (AppState.History.RecoverCrash() is not { } crash) return;
+        if (crash.IsPyPrime)
+        {
+            ShowTab(true);
+            Prime.ShowCrash(crash);
+        }
+        else
+        {
+            ShowTab(false);
+            Page.ShowCrash(crash);
+        }
     }
 
     async void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (!Page.IsRunning || closeConfirmed) return;
+        if (!Running || closeConfirmed) return;
         args.Cancel = true;
         var dialog = new ContentDialog
         {
@@ -51,6 +99,7 @@ public sealed partial class MainWindow : Window
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         closeConfirmed = true;
         Page.Stop();
+        Prime.Stop();
         Close();
     }
 

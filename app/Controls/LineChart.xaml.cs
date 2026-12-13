@@ -36,6 +36,11 @@ public sealed partial class LineChart : UserControl
 
     public IReadOnlyList<Point> Points => points;
 
+    /// <summary>X at the left edge; 0 for elapsed time, 1 for run numbers.</summary>
+    public double XMin { get; set; }
+    public string OriginLabel { get; set; } = "0";
+    public Func<double, string> XLabel { get; set; } = x => $"{x:0.0} 秒";
+
     public void Reset()
     {
         points.Clear();
@@ -60,7 +65,7 @@ public sealed partial class LineChart : UserControl
         Redraw();
     }
 
-    double X(double x) => PadLeft + x / x1 * (Plot.ActualWidth - PadLeft - PadRight);
+    double X(double x) => PadLeft + (x - XMin) / (x1 - XMin) * (Plot.ActualWidth - PadLeft - PadRight);
     double Y(double y) => PadTop + (y1 - y) / (y1 - y0) * (Plot.ActualHeight - PadTop - PadBottom);
 
     void Redraw()
@@ -71,19 +76,19 @@ public sealed partial class LineChart : UserControl
         double lo = points.Count > 0 ? points.Min(p => p.Y) : EmptyMin, hi = points.Count > 0 ? points.Max(p => p.Y) : EmptyMax;
         double step;
         (y0, y1, step) = NiceScale(ZeroBased ? 0 : lo, hi);
-        x1 = points.Count > 0 ? Math.Max(points[^1].X, 1) : 1;
+        x1 = points.Count > 0 ? Math.Max(points[^1].X, XMin + 1) : XMin + 1;
 
         Back.Children.Clear();
         for (double v = y0; v <= y1 + step / 2; v += step)
         {
             double y = Y(v);
             Back.Children.Add(new Line { X1 = PadLeft, X2 = w - PadRight, Y1 = y, Y2 = y, Stroke = GridProto.Stroke, StrokeThickness = 1 });
-            AddTick(v.ToString(step < 0.1 ? "0.00" : step < 1 ? "0.0" : "#,0"), 0, y - 8, PadLeft - 8, TextAlignment.Right);
+            AddTick(v.ToString(step < 0.01 ? "0.000" : step < 0.1 ? "0.00" : step < 1 ? "0.0" : "#,0"), 0, y - 8, PadLeft - 8, TextAlignment.Right);
         }
         if (points.Count > 0)
         {
-            AddTick("0", PadLeft, h - PadBottom + 4, 40, TextAlignment.Left);
-            AddTick($"{x1:0.0} 秒", w - PadRight - 60, h - PadBottom + 4, 60, TextAlignment.Right);
+            AddTick(OriginLabel, PadLeft, h - PadBottom + 4, 60, TextAlignment.Left);
+            AddTick(XLabel(x1), w - PadRight - 60, h - PadBottom + 4, 60, TextAlignment.Right);
         }
 
         bool mark = !double.IsNaN(markX) && points.Count > 0 && markX <= x1;
@@ -145,7 +150,7 @@ public sealed partial class LineChart : UserControl
         Cross.X1 = Cross.X2 = X(p.X);
         Cross.Y1 = PadTop;
         Cross.Y2 = Plot.ActualHeight - PadBottom;
-        TipText.Text = $"{p.X:0.0} 秒   {p.Y.ToString(ValueFormat)} {Unit}";
+        TipText.Text = $"{XLabel(p.X)}   {p.Y.ToString(ValueFormat)} {Unit}";
         Cross.Visibility = Tip.Visibility = Visibility.Visible;
         Tip.Measure(new Size(300, 100));
         double tw = Tip.DesiredSize.Width, x = X(p.X) + 10;

@@ -21,8 +21,8 @@ public sealed partial class MainPage : Page
     sealed record CoreResult(bool Ok, string Hash, double Gflops);
 
     readonly Engine engine = new();
-    readonly History history = new();
-    readonly Settings settings = Settings.Load();
+    readonly History history = AppState.History;
+    readonly Settings settings = AppState.Settings;
     readonly List<CoreTile> tiles = [];
     readonly Stopwatch clock = new();
     readonly DispatcherTimer sensorTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
@@ -66,8 +66,7 @@ public sealed partial class MainPage : Page
                     "linpack-engine.exe がありません。セキュリティソフトに隔離されていないか確認し、アプリを再インストールしてください。");
             }
             else if (history.Problem is { } problem) ShowNotice(InfoBarSeverity.Warning, "履歴", problem);
-            if (history.RecoverCrash() is { } crash) ShowCrash(crash);
-            if (Args.Contains("--run")) _ = RunAsync();
+            if (Args.Contains("--run") && !Args.Contains("--prime")) _ = RunAsync();
         };
     }
 
@@ -76,6 +75,9 @@ public sealed partial class MainPage : Page
     Mode Selected => Modes[Math.Max(0, ModeBar.Items.IndexOf(ModeBar.SelectedItem))];
 
     public bool IsRunning => running;
+
+    /// <summary>Raised when a test starts or ends, so the window can lock the test switcher.</summary>
+    public event Action? RunningChanged;
 
     public void Stop()
     {
@@ -92,7 +94,7 @@ public sealed partial class MainPage : Page
         NoticeBar.IsOpen = true;
     }
 
-    void ShowCrash(RunRecord crash)
+    public void ShowCrash(RunRecord crash)
     {
         PhaseText.Text = "前回は PC が落ちました";
         shown = crash;
@@ -186,9 +188,9 @@ public sealed partial class MainPage : Page
 
     async void ClearButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = Dialog("履歴を消去しますか？", "スコアの推移と、再現性の判定に使う基準が消えます。", "消去", "キャンセル");
+        var dialog = Dialog("LINPACK の履歴を消去しますか？", "スコアの推移と、再現性の判定に使う基準が消えます。PYPrime の履歴は残ります。", "消去", "キャンセル");
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-        history.Clear();
+        history.Clear(RunRecord.Linpack);
         ShowMode();
     }
 
@@ -271,9 +273,9 @@ public sealed partial class MainPage : Page
         ModeText.Text = string.Join(" ・ ", parts);
         if (!running) Gauge.SetScale(history.Best(m.N));
         HistoryNote.Text = $"{m.Name} ・ N={m.N:#,0} ・ GFLOPS（×は不安定）";
-        HistoryChart.Show(history.Runs.Where(r => r.N == m.N));
-        HistoryList.ItemsSource = history.Runs.AsEnumerable().Reverse().ToList();
-        ClearButton.IsEnabled = history.Runs.Count > 0 && !running;
+        HistoryChart.Show(history.Runs.Where(r => r.IsLinpack && r.N == m.N));
+        HistoryList.ItemsSource = history.Runs.Where(r => r.IsLinpack).Reverse().ToList();
+        ClearButton.IsEnabled = history.Runs.Any(r => r.IsLinpack) && !running;
         CopyButton.Visibility = shown != null && !running ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -282,7 +284,7 @@ public sealed partial class MainPage : Page
     {
         double overhead = 1 + SecondsPerCore * tiles.Count;
         if (history.LastPass(n) is { } same) return same.Seconds + overhead;
-        var any = history.Runs.LastOrDefault(r => r.Verdict == State.Pass && r.Gflops > 0);
+        var any = history.Runs.LastOrDefault(r => r.IsLinpack && r.Verdict == State.Pass && r.Gflops > 0);
         return any == null ? null : 2.0 / 3.0 * Math.Pow(n, 3) / (any.Gflops * 1e9) + overhead;
     }
 
@@ -325,6 +327,7 @@ public sealed partial class MainPage : Page
         else if (!await ConfirmAsync(mode)) return;
         if (running) return;
         running = true;
+        RunningChanged?.Invoke();
         record = fault == null && !light;
         NoticeBar.IsOpen = false;
         Begin(mode);
@@ -348,6 +351,7 @@ public sealed partial class MainPage : Page
             Finish(exit, whea);
         }
         running = false;
+        RunningChanged?.Invoke();
         RunButton.Content = "テスト開始";
         RunButton.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         ModeBar.IsEnabled = true;

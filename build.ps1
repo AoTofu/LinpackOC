@@ -41,6 +41,26 @@ if (-not (Test-Path $openblas)) {
 }
 if ((Get-FileHash $openblas).Hash -ne $openblasHash) { Remove-Item $openblas; throw 'libopenblas.dll does not match the official OpenBLAS 0.3.34 release.' }
 
+# ---- 0b. PYPrime 2.2: the official Windows build, checked against a known hash. Only the files it
+# needs are kept: numpy (used just to average the runs, which the app does itself) is left out.
+$pyprime = "$root\engine\pyprime"
+$pyprimeHash = 'C46CB24393538503BAD2768C0AFD024600BBAE8FB8B692ED07FE4A38FE3FB40E'   # PYPrime.2.2.Windows.zip
+$pyprimeFiles = 'PYPrime.exe', 'python38.dll', 'python38.zip', '_ctypes.pyd', 'libffi-7.dll', 'vcruntime140.dll'
+if (@($pyprimeFiles | Where-Object { -not (Test-Path "$pyprime\$_") }).Count -gt 0) {
+    $zip = "$env:TEMP\PYPrime.2.2.Windows.zip"
+    Write-Host 'Downloading PYPrime 2.2'
+    Invoke-WebRequest 'https://github.com/mbntr/PYPrime-2.x/releases/download/2.2/PYPrime.2.2.Windows.zip' -OutFile $zip
+    if ((Get-FileHash $zip).Hash -ne $pyprimeHash) { Remove-Item $zip; throw 'PYPrime.2.2.Windows.zip does not match the official release.' }
+    New-Item -ItemType Directory -Force $pyprime | Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        foreach ($f in $pyprimeFiles) { [IO.Compression.ZipFileExtensions]::ExtractToFile(($z.Entries | Where-Object FullName -eq "amd64/$f"), "$pyprime\$f", $true) }
+        [IO.Compression.ZipFileExtensions]::ExtractToFile(($z.Entries | Where-Object FullName -eq 'LICENSE.txt'), "$pyprime\LICENSE.txt", $true)
+    }
+    finally { $z.Dispose(); Remove-Item $zip }
+}
+
 # ---- 1. engine (MSVC, static runtime: no Visual C++ redistributable needed)
 if (-not $SkipEngine) {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
@@ -71,9 +91,16 @@ license, reproduced below.
   LAPACK (part of libopenblas.dll)                          modified BSD License
   .NET runtime                                              MIT License
   Windows App SDK                                           Microsoft Software License Terms
+  PYPrime 2.2 (official Windows build, unmodified)          MIT License
+  Python 3.8 runtime (part of PYPrime)                      Python Software Foundation License
+  libffi (part of PYPrime)                                  MIT License
+  Visual C++ runtime vcruntime140.dll (part of PYPrime)     Microsoft Visual C++ redistributable
 "@)
 $sections.Add("==== OpenBLAS ====`r`n`r`n" + (Get-Content "$root\licenses\OpenBLAS-LICENSE.txt" -Raw))
 $sections.Add("==== LAPACK ====`r`n`r`n" + (Get-Content "$root\licenses\LAPACK-LICENSE.txt" -Raw))
+$sections.Add("==== PYPrime 2.2 (https://github.com/mbntr/PYPrime-2.x) ====`r`n`r`n" + (Get-Content "$root\licenses\PYPrime-LICENSE.txt" -Raw))
+$sections.Add("==== Python 3.8 ====`r`n`r`n" + (Get-Content "$root\licenses\Python-3.8-LICENSE.txt" -Raw))
+$sections.Add("==== libffi ====`r`n`r`n" + (Get-Content "$root\licenses\libffi-LICENSE.txt" -Raw))
 $runtime = Get-ChildItem "$nuget\microsoft.netcore.app.runtime.win-x64" -Directory -ErrorAction SilentlyContinue |
            Sort-Object { [version]($_.Name -replace '-.*$', '') } | Select-Object -Last 1
 foreach ($f in 'LICENSE.TXT', 'THIRD-PARTY-NOTICES.TXT') {
@@ -95,7 +122,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 dotnet publish "$root\app\LinpackOC.csproj" -c Release -nologo -o $stage
 if ($LASTEXITCODE) { throw 'dotnet publish failed.' }
 Remove-Item "$stage\*.pdb" -ErrorAction SilentlyContinue
-foreach ($f in 'LinpackOC.exe', 'LinpackOC.pri', 'engine\linpack-engine.exe', 'engine\libopenblas.dll', 'THIRD-PARTY-NOTICES.txt') {
+foreach ($f in 'LinpackOC.exe', 'LinpackOC.pri', 'engine\linpack-engine.exe', 'engine\libopenblas.dll', 'engine\pyprime\PYPrime.exe', 'engine\pyprime\python38.zip', 'THIRD-PARTY-NOTICES.txt') {
     if (-not (Test-Path "$stage\$f")) { throw "Missing from the published app: $f" }
 }
 

@@ -62,7 +62,7 @@ public sealed partial class Engine
 
         using var p = Process.Start(info)!;
         process = p;
-        if (Job != 0) AssignProcessToJobObject(Job, p.Handle);   // dies with the GUI, even if the GUI crashes
+        Adopt(p);
         try
         {
             while (await p.StandardOutput.ReadLineAsync() is { } line)
@@ -81,6 +81,12 @@ public sealed partial class Engine
             try { if (!p.HasExited) p.Kill(); }   // the caller failed while reading: do not leave the load running
             catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         }
+    }
+
+    /// <summary>Makes a child process die with the GUI, even if the GUI crashes.</summary>
+    internal static void Adopt(Process p)
+    {
+        if (Job != 0) AssignProcessToJobObject(Job, p.Handle);
     }
 
     public void Kill()

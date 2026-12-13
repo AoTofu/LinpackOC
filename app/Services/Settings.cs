@@ -9,6 +9,9 @@ public sealed class Settings
 
     public int Mode { get; set; } = 1;
     public bool CautionAccepted { get; set; }
+    public int PrimeMode { get; set; } = 1;
+    /// <summary>0 = LINPACK, 1 = PYPrime.</summary>
+    public int Tab { get; set; }
 
     public static Settings Load()
     {

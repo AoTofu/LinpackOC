@@ -9,3 +9,4 @@ engine/*.obj
 THIRD-PARTY-NOTICES.txt
 *.user
 .vs/
+engine/pyprime/

@@ -27,6 +27,8 @@
 
 调整超频或 Curve Optimizer 时，通常要跑好几个小时的压力测试。Linpack OC 能先在**几秒钟内**给出第一个答案：它用 OpenBLAS 在所有核心上**只解一次**大型 LINPACK 方程组，再让**每个核心单独**以最高加速频率解同一个小问题，并对所有结果进行逐位比对。标准模式大约 10 秒即可完成。
 
+另有一个标签页可运行官方的 **[PYPrime 2.2](#pyprime内存延迟基准测试)**，用于调整内存。
+
 <table>
 <tr>
 <td width="33%" valign="top">
@@ -115,6 +117,32 @@
 
 <br>
 
+## PYPrime：内存延迟基准测试
+
+<img src="docs/images/pyprime.png" alt="PYPrime 标签页的运行结果：平均时间，全部 VALID" width="100%">
+
+切换到顶部的 **PYPrime（メモリーの速さ）** 标签页，即可运行常用于调整内存频率和时序的基准测试 [PYPrime 2.2](https://github.com/mbntr/PYPrime-2.x)。本软件直接运行未经修改的官方 PYPrime 2.2，因此成绩可以与他人公布的分数直接比较。**时间越短越快。**
+
+- 只使用一个核心：Windows 判定为最快的核心（Ryzen 的“星标核心”，Intel 混合架构 CPU 的 P 核），并按 PYPrime 作者的建议以“高”优先级运行。
+- 每次运行都会检查找到的最大质数是否正确。出现 **INVALID**、程序崩溃或卡住、测试期间出现 WHEA 硬件错误时，判定为不稳定。
+- 成绩采用 PYPrime 自己的算法：取落在平均值一个标准差范围内的各次结果的平均值。
+- PYPrime 运行期间软件不读取任何传感器，因为读取正在工作的核心的频率会拖慢基准测试。
+
+| 模式 | 规模 × 次数 | 内存 | 参考时间* |
+|---|---|---|---|
+| **快速** · クイック | 1B × 3 | 128 MB | 约 10 秒 |
+| **标准** · 標準 | 2B × 7 | 256 MB | 约 45 秒。PYPrime 的默认设置，比较成绩时请使用此模式 |
+| **高负载** · 高負荷 | 32B × 1 | 4.1 GB | 数分钟 |
+
+| 界面中的文字 | 含义 |
+|---|---|
+| 計算結果 · すべて VALID | **计算结果**：每次都找到了正确的质数 |
+| タイムのばらつき | **各次时间的波动**。超过 ±2% 时判定为“需要复查”，说明有其他程序占用了电脑 |
+| 実行コア | 运行基准测试的**核心** |
+| 平均タイム・小さいほど速い | **平均时间**，越短越快 |
+
+<br>
+
 ## 判定方式
 
 | 检查项 | 通过条件 | 说明 |
@@ -190,7 +218,7 @@ cd LinpackOC
 .\build.ps1        # 计算引擎 -> 应用 -> 安装程序，输出到 dist\
 ```
 
-脚本会自动下载官方 OpenBLAS 0.3.34 并校验哈希值。面向维护者的发布说明见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)（日语）。
+脚本会自动下载官方 OpenBLAS 0.3.34 和 PYPrime 2.2 并校验哈希值。面向维护者的发布说明见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)（日语）。
 
 | 文件夹 | 内容 |
 |---|---|
@@ -201,6 +229,6 @@ cd LinpackOC
 
 ## 许可证
 
-源代码以 [MIT License](LICENSE) 发布。安装程序中还包含 OpenBLAS（BSD 3-Clause）、LAPACK（修改版 BSD）、.NET 运行时（MIT）和 Windows App SDK（Microsoft 软件许可条款），相关声明会以 `THIRD-PARTY-NOTICES.txt` 的形式随软件安装。
+源代码以 [MIT License](LICENSE) 发布。安装程序中还包含 OpenBLAS（BSD 3-Clause）、LAPACK（修改版 BSD）、.NET 运行时（MIT）、Windows App SDK（Microsoft 软件许可条款），以及 Jaakko P. 的 PYPrime 2.2（MIT）及其附带的 Python 3.8 运行时（PSF 许可证）和 libffi（MIT），相关声明会以 `THIRD-PARTY-NOTICES.txt` 的形式随软件安装。
 
 本软件按“原样”提供，不附带任何担保。压力测试可能导致电脑崩溃和数据丢失，请自行承担风险。

@@ -26,6 +26,11 @@ public sealed partial class HistoryChart : UserControl
         Plot.PointerExited += (_, _) => Tip.Visibility = Visibility.Collapsed;
     }
 
+    /// <summary>The number plotted for a run; GFLOPS unless set.</summary>
+    public Func<RunRecord, double> Value { get; set; } = r => r.Gflops;
+    /// <summary>The middle line of the tooltip.</summary>
+    public Func<RunRecord, string> Describe { get; set; } = r => $"{r.GflopsText} GFLOPS\n{r.WattsText}   {r.MhzText}";
+
     public void Show(IEnumerable<RunRecord> all)
     {
         runs = all.TakeLast(MaxRuns).ToList();
@@ -43,7 +48,7 @@ public sealed partial class HistoryChart : UserControl
         double w = Plot.ActualWidth, h = Plot.ActualHeight;
         if (runs.Count == 0 || w < 100 || h < 60) return;
 
-        var scores = runs.Where(r => r.Gflops > 0).Select(r => r.Gflops).DefaultIfEmpty(0).ToList();
+        var scores = runs.Select(Value).Where(v => v > 0).DefaultIfEmpty(0).ToList();
         double lo = scores.Min(), hi = scores.Max(), pad = Math.Max((hi - lo) * 0.15, hi * 0.01);
         var (y0, y1, step) = LineChart.NiceScale(Math.Max(0, lo - pad), hi + pad);
         double Y(double v) => PadTop + (y1 - v) / (y1 - y0) * (h - PadTop - PadBottom);
@@ -53,7 +58,7 @@ public sealed partial class HistoryChart : UserControl
             Back.Children.Add(new Line { X1 = PadLeft, X2 = w - PadRight, Y1 = Y(v), Y2 = Y(v), Stroke = GridProto.Stroke, StrokeThickness = 1 });
             var t = new TextBlock
             {
-                Text = v.ToString(step < 1 ? "0.0" : "#,0"), FontSize = 11, Width = PadLeft - 10,
+                Text = v.ToString(step < 0.01 ? "0.000" : step < 0.1 ? "0.00" : step < 1 ? "0.0" : "#,0"), FontSize = 11, Width = PadLeft - 10,
                 TextAlignment = TextAlignment.Right, Foreground = TickProto.Foreground,
             };
             Canvas.SetTop(t, Y(v) - 8);
@@ -65,7 +70,8 @@ public sealed partial class HistoryChart : UserControl
         for (int i = 0; i < runs.Count; i++)
         {
             var r = runs[i];
-            var c = new Point(PadLeft + 12 + gap * i, r.Gflops > 0 ? Y(r.Gflops) : h - PadBottom);
+            double value = Value(r);
+            var c = new Point(PadLeft + 12 + gap * i, value > 0 ? Y(value) : h - PadBottom);
             centers.Add(c);
             line.Points.Add(c);
             Dots.Children.Add(r.IsFail ? CrossAt(c) : DotAt(c, r));
@@ -106,7 +112,7 @@ public sealed partial class HistoryChart : UserControl
         int i = Enumerable.Range(0, centers.Count).MinBy(k => Math.Abs(centers[k].X - pos.X));
         if (Math.Abs(centers[i].X - pos.X) > 40) { Tip.Visibility = Visibility.Collapsed; return; }
         var r = runs[i];
-        TipText.Text = $"{r.TimeText}   {r.VerdictText}\n{r.GflopsText} GFLOPS\n{r.WattsText}   {r.MhzText}" + (r.Note != "" ? $"\n{r.Note}" : "");
+        TipText.Text = $"{r.TimeText}   {r.VerdictText}\n{Describe(r)}" + (r.Note != "" ? $"\n{r.Note}" : "");
         Tip.Visibility = Visibility.Visible;
         Tip.Measure(new Size(300, 200));
         double tw = Tip.DesiredSize.Width, th = Tip.DesiredSize.Height;

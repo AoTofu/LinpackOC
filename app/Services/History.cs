@@ -9,6 +9,10 @@ public enum State { Idle, Running, Pass, Warn, Fail }
 
 public sealed class RunRecord
 {
+    public const string Linpack = "LINPACK", PyPrime = "PYPrime";
+
+    /// <summary>Which test made this record; older records have none and are LINPACK.</summary>
+    public string Test { get; set; } = Linpack;
     public DateTime Time { get; set; }
     public string Mode { get; set; } = "";
     public int N { get; set; }
@@ -27,9 +31,22 @@ public sealed class RunRecord
     /// <summary>Version of the engine's test matrix and fingerprint; results of different versions are not compared.</summary>
     public int Format { get; set; } = 1;
 
+    // ---- PYPrime only
+    /// <summary>Prime size as PYPrime names it, such as 2B.</summary>
+    public string Size { get; set; } = "";
+    public List<double> RunTimes { get; set; } = [];
+    /// <summary>Physical core number the benchmark ran on.</summary>
+    public int? Core { get; set; }
+
+    [JsonIgnore] public bool IsLinpack => Test == Linpack;
+    [JsonIgnore] public bool IsPyPrime => Test == PyPrime;
+
     // ---- list view text
     [JsonIgnore] public string TimeText => Time.ToString("MM/dd HH:mm");
     [JsonIgnore] public string GflopsText => Gflops > 0 ? Gflops.ToString("0.0") : "--";
+    [JsonIgnore] public string SecondsText => Seconds > 0 ? Seconds.ToString("0.000") : "--";
+    [JsonIgnore] public string SizeText => IsPyPrime ? $"{Size} × {RunTimes.Count}" : Mode;
+    [JsonIgnore] public string CoreLabel => Core is { } c ? $"コア {c}" : "--";
     [JsonIgnore] public string WattsText => PeakWatts is { } w ? $"{w:0} W" : "--";
     [JsonIgnore] public string MhzText => AverageMhz is { } m ? $"{m / 1000:0.00} GHz" : "--";
     [JsonIgnore] public string VerdictText => Verdict switch { State.Pass => "合格", State.Warn => "要確認", _ => "不安定" };
@@ -38,7 +55,7 @@ public sealed class RunRecord
     [JsonIgnore] public bool IsFail => Verdict == State.Fail;
 
     /// <summary>Plain-text result to paste into a forum post or a note.</summary>
-    public string ToShareText(string cpu, string version) => string.Join(Environment.NewLine, new[]
+    public string ToShareText(string cpu, string version) => IsPyPrime ? PrimeShareText(cpu, version) : string.Join(Environment.NewLine, new[]
     {
         $"Linpack OC {version} / {Time:yyyy-MM-dd HH:mm}",
         $"CPU: {cpu}",
@@ -46,6 +63,16 @@ public sealed class RunRecord
         $"結果: {VerdictText}" + (Summary != "" ? $"（{Summary}）" : ""),
         $"性能: {GflopsText} GFLOPS" + (Seconds > 0 ? $" / {Seconds:0.00} 秒" : "") + (Residual is { } r && r < 1e90 ? $" / 残差 {r:0.0000}" : ""),
         $"全コア平均クロック: {MhzText} / 最大電力: {WattsText}",
+        Note != "" ? $"メモ: {Note}" : "",
+    }.Where(s => s != ""));
+
+    string PrimeShareText(string cpu, string version) => string.Join(Environment.NewLine, new[]
+    {
+        $"Linpack OC {version} / {Time:yyyy-MM-dd HH:mm}",
+        $"CPU: {cpu}",
+        $"PYPrime 2.2 {Size} × {RunTimes.Count}回" + (Core is { } c ? $" / コア {c}" : ""),
+        $"結果: {VerdictText}" + (Summary != "" ? $"（{Summary}）" : ""),
+        $"平均タイム: {SecondsText} 秒" + (RunTimes.Count > 1 ? $"（各回 {string.Join(" / ", RunTimes.Select(t => t.ToString("0.000")))}）" : ""),
         Note != "" ? $"メモ: {Note}" : "",
     }.Where(s => s != ""));
 }
@@ -92,9 +119,10 @@ public sealed class History
         if (Runs.Remove(run)) Save();
     }
 
-    public void Clear()
+    /// <summary>Deletes the records of one test; the other test's history stays.</summary>
+    public void Clear(string test)
     {
-        Runs.Clear();
+        Runs.RemoveAll(r => r.Test == test);
         Save();
     }
 
@@ -160,15 +188,21 @@ public sealed class History
         return run;
     }
 
-    public double Best(int n) => Runs.Where(r => r.N == n && r.Verdict == State.Pass).Select(r => r.Gflops).DefaultIfEmpty().Max();
+    public double Best(int n) => Runs.Where(r => r.IsLinpack && r.N == n && r.Verdict == State.Pass).Select(r => r.Gflops).DefaultIfEmpty().Max();
 
     /// <summary>The last passed run of this size, for the time estimate.</summary>
-    public RunRecord? LastPass(int n) => Runs.LastOrDefault(r => r.N == n && r.Verdict == State.Pass && r.Seconds > 0);
+    public RunRecord? LastPass(int n) => Runs.LastOrDefault(r => r.IsLinpack && r.N == n && r.Verdict == State.Pass && r.Seconds > 0);
+
+    /// <summary>Fastest passed PYPrime time of this size, or 0.</summary>
+    public double BestPrime(string size) => Runs.Where(r => r.IsPyPrime && r.Size == size && r.Verdict == State.Pass && r.Seconds > 0)
+                                                .Select(r => r.Seconds).DefaultIfEmpty().Min();
+
+    public RunRecord? LastPrime(string size) => Runs.LastOrDefault(r => r.IsPyPrime && r.Size == size && r.Verdict != State.Fail && r.RunTimes.Count > 0);
 
     /// <summary>Compares the bit-exact fingerprint with earlier runs of the same problem.</summary>
     public (State State, string Value, string Hint) CheckRepeatable(RunRecord run)
     {
-        var known = Runs.Where(r => r.N == run.N && r.Threads == run.Threads && r.Library == run.Library && r.Format == run.Format && r.Verdict != State.Fail && r.Hash != "")
+        var known = Runs.Where(r => r.IsLinpack && r.N == run.N && r.Threads == run.Threads && r.Library == run.Library && r.Format == run.Format && r.Verdict != State.Fail && r.Hash != "")
                         .GroupBy(r => r.Hash).OrderByDescending(g => g.Count()).ToList();
         if (known.Count == 0) return (State.Pass, "基準を記録", "次回からこの結果と照合します");
         int top = known[0].Count();

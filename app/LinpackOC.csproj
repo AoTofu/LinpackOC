@@ -22,7 +22,7 @@
     <SatelliteResourceLanguages>ja;en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- the one place the version number lives: build.ps1 reads it for the engine and the installer -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Linpack OC</Product>
     <AssemblyTitle>Linpack OC 安定性テスト</AssemblyTitle>
   </PropertyGroup>
@@ -34,6 +34,7 @@
   <ItemGroup>
     <Content Include="Assets\app.ico;Assets\app.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\THIRD-PARTY-NOTICES.txt" Condition="Exists('..\THIRD-PARTY-NOTICES.txt')" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\engine\pyprime\**" Link="engine\pyprime\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\engine\linpack-engine.exe;..\engine\libopenblas.dll;..\licenses\OpenBLAS-LICENSE.txt" Link="engine\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- dotnet publish leaves the compiled XAML index out for unpackaged apps -->

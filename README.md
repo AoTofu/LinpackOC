@@ -27,6 +27,8 @@
 
 Tuning an overclock or a Curve Optimizer offset usually means hours of stress tests. Linpack OC gives you a fast first answer instead: it solves **one** large LINPACK system on all cores with OpenBLAS, then the same small problem on **each core alone** at its highest boost clock, and checks every answer bit for bit. A standard run takes about 10 seconds.
 
+For memory tuning, a second tab runs the official **[PYPrime 2.2](#pyprime-memory-latency-benchmark)** benchmark.
+
 <table>
 <tr>
 <td width="33%" valign="top">
@@ -115,6 +117,32 @@ Here core 3 returned a different answer from the other seven, so the verdict tur
 
 <br>
 
+## PYPrime: memory latency benchmark
+
+<img src="docs/images/pyprime.png" alt="The PYPrime tab after a run: average time, all runs valid" width="100%">
+
+Switch to the **PYPrime（メモリーの速さ）** tab at the top to run [PYPrime 2.2](https://github.com/mbntr/PYPrime-2.x), a popular benchmark for tuning memory clocks and timings. Linpack OC runs the official, unmodified PYPrime 2.2 build, so your times can be compared directly with scores other people post. **Lower is better.**
+
+- It runs on one core: the one Windows ranks fastest (the "starred" core on Ryzen, a P-core on Intel hybrid CPUs), at high priority, as the PYPrime author recommends.
+- Every run checks that the largest prime found is correct. An **INVALID** run, a crash, a hang or a WHEA hardware error during the test counts as unstable.
+- The score is PYPrime's own average: the mean of the runs within one standard deviation.
+- While PYPrime runs, the app reads no sensors. Polling the clock of the busy core would slow the benchmark down.
+
+| Mode | Size × runs | Memory | Typical time* |
+|---|---|---|---|
+| **Quick** · クイック | 1B × 3 | 128 MB | about 10 s |
+| **Standard** · 標準 | 2B × 7 | 256 MB | about 45 s. PYPrime's default: use this to compare scores |
+| **Heavy** · 高負荷 | 32B × 1 | 4.1 GB | a few minutes |
+
+| Label in the app | Meaning |
+|---|---|
+| 計算結果 · すべて VALID | **Result**: every run found the correct prime |
+| タイムのばらつき | **Run-to-run spread**. Above ±2% the verdict becomes *check again*: something else was using the PC |
+| 実行コア | **Core used** for the benchmark |
+| 平均タイム・小さいほど速い | **Average time**, lower is faster |
+
+<br>
+
 ## How it decides
 
 | Check | Passes when | Why it matters |
@@ -190,7 +218,7 @@ cd LinpackOC
 .\build.ps1        # engine -> app -> installer, output in dist\
 ```
 
-The script downloads the official OpenBLAS 0.3.34 build and verifies its hash. Release notes for maintainers are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (Japanese).
+The script downloads the official OpenBLAS 0.3.34 and PYPrime 2.2 builds and verifies their hashes. Release notes for maintainers are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (Japanese).
 
 | Folder | Contents |
 |---|---|
@@ -201,6 +229,6 @@ The script downloads the official OpenBLAS 0.3.34 build and verifies its hash. R
 
 ## License
 
-The source code is released under the [MIT License](LICENSE). The installer also contains OpenBLAS (BSD 3-Clause), LAPACK (modified BSD), the .NET runtime (MIT) and the Windows App SDK (Microsoft Software License Terms); their notices are installed as `THIRD-PARTY-NOTICES.txt`.
+The source code is released under the [MIT License](LICENSE). The installer also contains OpenBLAS (BSD 3-Clause), LAPACK (modified BSD), the .NET runtime (MIT), the Windows App SDK (Microsoft Software License Terms) and PYPrime 2.2 by Jaakko P. (MIT) with its Python 3.8 runtime (PSF License) and libffi (MIT); their notices are installed as `THIRD-PARTY-NOTICES.txt`.
 
 Linpack OC is provided as is, without warranty. Stress testing can crash your PC and cause data loss; use it at your own risk.

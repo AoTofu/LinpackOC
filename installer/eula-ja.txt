@@ -28,6 +28,7 @@ Linpack OC 使用許諾契約書
 ・LAPACK（修正 BSD ライセンス）
 ・.NET ランタイム（MIT License）
 ・Windows App SDK（Microsoft ソフトウェア ライセンス条項）
+・PYPrime 2.2（MIT License、Jaakko P.）と、それに含まれる Python 3.8 ランタイム（Python Software Foundation License）、libffi（MIT License）、Visual C++ ランタイム
 Windows App SDK の利用データの扱いについては、Microsoft のプライバシーに関する声明（https://aka.ms/privacy）をご覧ください。
 
 7. データの扱い
